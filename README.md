@@ -29,8 +29,10 @@ run commands from global keyboard shortcuts, optionally only in certain apps
   slider under the local time (or press ←/→, with Shift for a whole hour) to
   see another time of day, up to 24 hours back or ahead: the local time, every
   zone and the detail pane move to it, a quarter hour at a time, landing on
-  :00, :15, :30 and :45 of the local clock. The ✕ beside the slider's label,
-  or Esc, returns to now, as does closing the panel. The first
+  :00, :15, :30 and :45 of the local clock. The slider's track is lit where
+  the sun is up at the local time's place and dim where it's down, and its
+  knob turns from a sun into a moon as you drag past sunset. The ✕ beside
+  the slider's label, or Esc, returns to now, as does closing the panel. The first
   time the panel opens, macOS asks whether MenuWidgets may use your calendars
   and your location.
 - **Weather** shows the current conditions and temperature where your Mac is
@@ -106,7 +108,7 @@ tomorrow.
 
 ### Time
 
-<img src="Assets/screenshots/time.png" alt="The Time panel: a month calendar with today's events, the local time with the slider under it moved ahead to 9:00 PM, the moon and world clocks at that time, London and UTC marked Tomorrow, with London's day/night map, sun and moon times, twilight and golden hours beside it">
+<img src="Assets/screenshots/time.png" alt="The Time panel: a month calendar with today's events, the local time with the slider under it moved ahead to 9:00 PM, past sunset, so its knob is a moon on the track's dim night stretch, the moon and world clocks at that time, London and UTC marked Tomorrow, with London's day/night map, sun and moon times, twilight and golden hours beside it">
 
 ### Weather
 

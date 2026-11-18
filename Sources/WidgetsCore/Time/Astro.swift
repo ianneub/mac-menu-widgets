@@ -336,6 +336,26 @@ public enum Astro {
     return crossings(fn, s, riseSet).first
   }
 
+  /// The stretches of [start, end] when the sun is up (above the rise/set
+  /// altitude), in order, for the time slider's day/night track. One span over
+  /// the whole range under the midnight sun, none in polar night.
+  public static func daylightSpans(lat: Double, lon: Double, start: Double, end: Double) -> [ClosedRange<Double>] {
+    let fn = { (ms: Double) in sunAltitude(ms, lat: lat, lon: lon) }
+    let s = sample(fn, start, end, 10 * minute)
+    var out: [ClosedRange<Double>] = []
+    var open: Double? = (s.a.first ?? riseSet) > riseSet ? start : nil
+    for c in crossings(fn, s, riseSet) {
+      if c.rising {
+        open = c.ms
+      } else if let o = open {
+        out.append(o...max(o, c.ms))
+        open = nil
+      }
+    }
+    if let o = open, o < end { out.append(o...end) }
+    return out
+  }
+
   /// Altitude curves for the chart: `count` evenly spaced samples of each body
   /// across [start, end].
   public static func altitudeCurves(lat: Double, lon: Double, start: Double, end: Double, count: Int) -> (sun: [Double], moon: [Double]) {

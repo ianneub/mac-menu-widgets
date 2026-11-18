@@ -116,3 +116,25 @@ func astroNextPrincipal(iso: String, name: String) {
   // The terminator runs almost pole to pole at the equinox.
   #expect(abs(A.terminatorLat(s.lon + 90, s)) < 1)
 }
+
+@Test func astroDaylightSpansMatchDayEvents() {
+  // London, noon to noon across two days: today's afternoon (cut at the
+  // start), tomorrow's whole day, then the next morning (cut at the end).
+  let start = timeIsoMs("2026-09-26T11:50:00Z"), end = start + 2 * DAY
+  let spans = A.daylightSpans(lat: 51.5074, lon: -0.1278, start: start, end: end)
+  #expect(spans.count == 3)
+  guard spans.count == 3 else { return }
+  let today = A.dayEvents(lat: 51.5074, lon: -0.1278, dayStart: timeIsoMs("2026-09-26T00:00:00+01:00"))
+  let tomorrow = A.dayEvents(lat: 51.5074, lon: -0.1278, dayStart: timeIsoMs("2026-09-27T00:00:00+01:00"))
+  #expect(spans[0].lowerBound == start)
+  near(spans[0].upperBound, today.sunset!, 1, "sunset")
+  near(spans[1].lowerBound, tomorrow.sunrise!, 1, "sunrise")
+  near(spans[1].upperBound, tomorrow.sunset!, 1, "next sunset")
+  #expect(spans[2].upperBound == end)
+}
+
+@Test func astroDaylightSpansAtThePoles() {
+  let june = timeIsoMs("2026-06-21T00:00:00+02:00"), dec = timeIsoMs("2026-12-21T00:00:00+01:00")
+  #expect(A.daylightSpans(lat: 78.22, lon: 15.65, start: june, end: june + 2 * DAY) == [june...(june + 2 * DAY)])
+  #expect(A.daylightSpans(lat: 78.22, lon: 15.65, start: dec, end: dec + 2 * DAY).isEmpty)
+}
