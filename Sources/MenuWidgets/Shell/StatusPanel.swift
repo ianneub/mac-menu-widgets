@@ -41,6 +41,12 @@ final class StatusPanel: NSObject {
 
     popup = FloatingPanel()
     popupHosting = NSHostingView(rootView: AnyView(EmptyView()))
+    // The popup's size is set only by resizePopup, from PopupChrome's
+    // measure. When the hosting view also sized the window and its own frame
+    // through Auto Layout, the popup could end up hanging past the top of the
+    // screen or well below the menu bar, or with its content shifted inside
+    // it: no constraints, and it follows the window's frame (setContent).
+    popupHosting.sizingOptions = []
     super.init()
     host.controller = self
 
@@ -62,7 +68,7 @@ final class StatusPanel: NSObject {
     }
     .environmentObject(host)
     popupHosting.rootView = AnyView(root)
-    popup.setContent(popupHosting)
+    popup.setContent(popupHosting, followsFrame: true)
   }
 
   var isOpen: Bool { popup.isVisible }
@@ -118,32 +124,35 @@ final class StatusPanel: NSObject {
   // MARK: popup geometry
 
   private func position() {
-    guard let button = statusItem.button, let window = button.window else { return }
+    place(size: popup.frame.size)
+  }
+
+  /// Puts the popup, at `size`, right-aligned under the item (the popups
+  /// grow leftward, so side panes have room) and clamped to the screen, with
+  /// its top just under the menu bar. Every size change comes through here
+  /// in one setFrame, so the top can't drift: the content resizes as the
+  /// popup orders in (willOpen, the calendar loading), before it counts as
+  /// open.
+  private func place(size: CGSize) {
+    guard let button = statusItem.button, let window = button.window else {
+      popup.setContentSize(size)
+      return
+    }
     let itemFrame = window.convertToScreen(button.convert(button.bounds, to: nil))
     let screen = window.screen ?? NSScreen.main
     let visible = screen?.visibleFrame ?? .zero
-    let size = popup.frame.size
-    // Right-align under the item (the popups grow leftward, so side panes
-    // have room), clamped to the screen.
     var x = itemFrame.maxX - size.width
     x = min(max(x, visible.minX + Self.gap), visible.maxX - size.width - Self.gap)
     let y = itemFrame.minY - Self.gap / 2 - size.height
-    popup.setFrameOrigin(NSPoint(x: x, y: y))
+    popup.setFrame(NSRect(x: x, y: y, width: size.width, height: size.height), display: true)
     repositionSidePane()
   }
 
   private func resizePopup(to size: CGSize) {
     guard size.width > 0, size.height > 0 else { return }
-    let old = popup.frame
+    let old = popup.frame.size
     guard abs(old.width - size.width) > 0.5 || abs(old.height - size.height) > 0.5 else { return }
-    // Keep the top edge fixed while the content grows or shrinks.
-    let top = old.maxY
-    popup.setContentSize(size)
-    if isOpen {
-      position()
-    } else {
-      popup.setFrameOrigin(NSPoint(x: old.minX, y: top - size.height))
-    }
+    place(size: size)
   }
 
   // MARK: side pane
@@ -285,7 +294,10 @@ final class FloatingPanel: NSPanel {
   override var canBecomeKey: Bool { true }
   override var canBecomeMain: Bool { false }
 
-  func setContent(_ view: NSView) {
+  /// `view` fills the panel. With `followsFrame` it's sized by its
+  /// autoresizing mask rather than by constraints, so only the panel's frame
+  /// decides its size; otherwise the constraints let it size the panel.
+  func setContent(_ view: NSView, followsFrame: Bool = false) {
     let effect = NSVisualEffectView()
     effect.material = .popover
     effect.blendingMode = .behindWindow
@@ -293,14 +305,20 @@ final class FloatingPanel: NSPanel {
     effect.wantsLayer = true
     effect.layer?.cornerRadius = StatusPanel.corner
     effect.layer?.masksToBounds = true
-    view.translatesAutoresizingMaskIntoConstraints = false
-    effect.addSubview(view)
-    NSLayoutConstraint.activate([
-      view.leadingAnchor.constraint(equalTo: effect.leadingAnchor),
-      view.trailingAnchor.constraint(equalTo: effect.trailingAnchor),
-      view.topAnchor.constraint(equalTo: effect.topAnchor),
-      view.bottomAnchor.constraint(equalTo: effect.bottomAnchor),
-    ])
+    if followsFrame {
+      view.frame = effect.bounds
+      view.autoresizingMask = [.width, .height]
+      effect.addSubview(view)
+    } else {
+      view.translatesAutoresizingMaskIntoConstraints = false
+      effect.addSubview(view)
+      NSLayoutConstraint.activate([
+        view.leadingAnchor.constraint(equalTo: effect.leadingAnchor),
+        view.trailingAnchor.constraint(equalTo: effect.trailingAnchor),
+        view.topAnchor.constraint(equalTo: effect.topAnchor),
+        view.bottomAnchor.constraint(equalTo: effect.bottomAnchor),
+      ])
+    }
     contentView = effect
   }
 }
