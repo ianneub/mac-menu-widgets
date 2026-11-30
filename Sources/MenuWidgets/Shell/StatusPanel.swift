@@ -19,6 +19,7 @@ final class StatusPanel: NSObject {
   private var labelImage: LabelImage?
   private var outsideClickMonitor: Any?
   private var keyMonitor: Any?
+  private var menuClickMonitor: Any?
   private let willOpen: () -> Void
   private let didClose: () -> Void
   private let escape: () -> Bool
@@ -59,8 +60,9 @@ final class StatusPanel: NSObject {
       } else {
         button.target = self
         button.action = #selector(togglePopup)
-        button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        button.sendAction(on: [.leftMouseUp])
       }
+      installMenuClickMonitor()
     }
 
     let root = PopupChrome(content: AnyView(widget.panel(host: host))) { [weak self] size in
@@ -116,9 +118,38 @@ final class StatusPanel: NSObject {
   /// off in the config).
   func remove() {
     close()
+    if let m = menuClickMonitor { NSEvent.removeMonitor(m) }
+    menuClickMonitor = nil
     if #available(macOS 27, *) { statusItem.expandedInterfaceDelegate = nil }
     NSStatusBar.system.removeStatusItem(statusItem)
     shutdown()
+  }
+
+  // MARK: right-click menu
+
+  /// A right-click or Control-click on the icon shows the app menu
+  /// (AppMenu) instead of the popup. Even on macOS 27, where the menu bar
+  /// takes left-clicks, these reach the app as its own events, in the
+  /// status bar window, and begin no session.
+  private func installMenuClickMonitor() {
+    menuClickMonitor = NSEvent.addLocalMonitorForEvents(matching: [.rightMouseDown, .leftMouseDown]) { [weak self] event in
+      guard let self, let button = self.statusItem.button, event.window === button.window else { return event }
+      guard event.type == .rightMouseDown || event.modifierFlags.contains(.control) else { return event }
+      self.showMenu()
+      return nil
+    }
+  }
+
+  private func showMenu() {
+    close()
+    // On macOS 27 a click on an item with an expanded interface delegate
+    // begins a session (the popup) even when the item has a menu: take the
+    // delegate away while the menu is up.
+    if #available(macOS 27, *) { statusItem.expandedInterfaceDelegate = nil }
+    AppMenu.shared.show(for: statusItem) { [weak self] in
+      guard let self else { return }
+      if #available(macOS 27, *) { self.statusItem.expandedInterfaceDelegate = self }
+    }
   }
 
   // MARK: popup geometry
@@ -342,7 +373,15 @@ private struct PopupChrome: View {
 @available(macOS 27, *)
 extension StatusPanel: NSStatusItemExpandedInterfaceDelegate {
   nonisolated func statusItem(_ statusItem: NSStatusItem, didBegin expandedInterfaceSession: NSStatusItemExpandedInterfaceSession) {
-    MainActor.assumeIsolated { open() }
+    MainActor.assumeIsolated {
+      // A Control-click begins a session too: show the menu instead.
+      if NSEvent.modifierFlags.contains(.control) {
+        expandedInterfaceSession.cancel()
+        showMenu()
+      } else {
+        open()
+      }
+    }
   }
 
   nonisolated func statusItemDidEndExpandedInterfaceSession(_ statusItem: NSStatusItem, animated: Bool) {

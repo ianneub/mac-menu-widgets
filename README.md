@@ -8,7 +8,9 @@
 
 MenuWidgets is a small native Swift app that adds five items to the menu bar.
 Any of them can be turned off (see [Configuration](#configuration)).
-Click one to open its panel; Esc closes it. In the Time and Weather panels,
+Click one to open its panel; Esc closes it. Right-click (or Control-click) any
+of them for a menu that opens the config file, opens this GitHub page or
+restarts the app. In the Time and Weather panels,
 hover a row (or use ↑/↓) for a detail pane beside it. As in a macOS menu, the
 pane stays put while you move the pointer toward it, even across other rows.
 MenuWidgets can also
@@ -149,7 +151,8 @@ This builds the app, copies it to `~/Applications/MenuWidgets.app` and starts
 it with a LaunchAgent (`com.ianneub.menu-widgets`), so it comes back at login.
 The log is at `~/Library/Logs/MenuWidgets.log`. There's no Quit item, and a
 force quit relaunches it. To stop it until the next login, run
-`launchctl bootout "gui/$(id -u)/com.ianneub.menu-widgets"`; to restart it,
+`launchctl bootout "gui/$(id -u)/com.ianneub.menu-widgets"`. To restart it,
+choose **Restart MenuWidgets** from any widget's right-click menu, or run
 `launchctl kickstart -k "gui/$(id -u)/com.ianneub.menu-widgets"`.
 
 The app is ad-hoc signed. If macOS asks, allow it to access your reminders
@@ -189,7 +192,9 @@ known location (`defaults delete com.ianneub.menu-widgets`).
 ## Configuration
 
 Settings live in `~/.config/menu-widgets/config.json` and are reloaded when the
-file changes. Every key is optional; anything missing or of the wrong type uses
+file changes. **Open Config File** in any widget's right-click menu opens it in
+the app macOS opens `.json` files with (or the default text editor if none
+does), writing the defaults first if there's no file yet. Every key is optional; anything missing or of the wrong type uses
 the default. A file that isn't valid JSON is ignored until it's fixed, so the
 app keeps its current settings (or, at launch, the defaults). The defaults are:
 
