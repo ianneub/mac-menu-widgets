@@ -292,10 +292,10 @@ public enum TimeModel {
 
   // MARK: Time slider
 
-  /// The slider moves the shown time a quarter hour at a time, up to a day
-  /// either way.
+  /// The slider moves the shown time a quarter hour at a time, up to 12
+  /// hours either way.
   public static let shiftStepMinutes = 15
-  public static let shiftMaxSteps = 24 * 60 / shiftStepMinutes
+  public static let shiftMaxSteps = 12 * 60 / shiftStepMinutes
 
   /// The instant the time slider shows, `steps` quarter hours from now. 0 is
   /// now itself. Any other step lands on a quarter hour of the local clock:

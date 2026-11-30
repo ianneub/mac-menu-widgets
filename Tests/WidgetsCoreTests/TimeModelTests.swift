@@ -177,10 +177,10 @@ private func local(_ y: Int, _ mo: Int, _ d: Int, _ h: Int, _ mi: Int) -> Double
   let onQuarter = local(2026, 11, 9, 15, 15) + 50
   #expect(M.shiftedTime(onQuarter, steps: 1, localOffset: -300) == local(2026, 11, 9, 15, 30))
   #expect(M.shiftedTime(onQuarter, steps: -1, localOffset: -300) == local(2026, 11, 9, 15, 0))
-  // The ends of the slider: a day either way.
-  #expect(M.shiftMaxSteps == 96)
-  #expect(M.shiftedTime(onQuarter, steps: 96, localOffset: -300) == local(2026, 11, 10, 15, 15))
-  #expect(M.shiftedTime(onQuarter, steps: -96, localOffset: -300) == local(2026, 11, 8, 15, 15))
+  // The ends of the slider: 12 hours either way.
+  #expect(M.shiftMaxSteps == 48)
+  #expect(M.shiftedTime(onQuarter, steps: 48, localOffset: -300) == local(2026, 11, 10, 3, 15))
+  #expect(M.shiftedTime(onQuarter, steps: -48, localOffset: -300) == local(2026, 11, 9, 3, 15))
   // The quarter hours are the local clock's, where the offset isn't a whole
   // number of them (Kathmandu's was +05:41:16 until 1920; rounded here).
   let odd = timeIsoMs("2026-07-01T12:00:00Z")  // 5:41 PM at +05:41

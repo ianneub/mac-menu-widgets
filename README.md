@@ -27,7 +27,7 @@ run commands from global keyboard shortcuts, optionally only in certain apps
   day length, twilight and the blue and golden hours (the local time's are
   for where your Mac is); hover the moon for its coming phases. Drag the
   slider under the local time (or press ←/→, with Shift for a whole hour) to
-  see another time of day, up to 24 hours back or ahead: the local time, every
+  see another time of day, up to 12 hours back or ahead: the local time, every
   zone and the detail pane move to it, a quarter hour at a time, landing on
   :00, :15, :30 and :45 of the local clock. The slider's track is lit where
   the sun is up at the local time's place and dim where it's down, and its

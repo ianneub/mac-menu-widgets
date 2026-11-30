@@ -2,10 +2,10 @@ import SwiftUI
 import WidgetsCore
 
 /// The slider under the local time: drag it to move the popup's clocks up to
-/// a day back or ahead, a quarter hour at a time. Now is the mark in the
+/// 12 hours back or ahead, a quarter hour at a time. Now is the mark in the
 /// middle. The track is lit where the sun is up here and dim where it's down,
 /// and the thumb is a sun by day and a moon by night. Drawn here rather than
-/// with Slider, which puts a tick at every one of its 193 stops when stepped
+/// with Slider, which puts a tick at every one of its 97 stops when stepped
 /// and has no mark for the middle when not (and MENU_WIDGETS_TIME_SNAPSHOT
 /// can't render one).
 struct TimeShiftSlider: View {
@@ -30,7 +30,7 @@ struct TimeShiftSlider: View {
         let reach = max(1, mid - Self.thumb / 2)
         let maxSteps = CGFloat(TimeModel.shiftMaxSteps)
         let x = mid + CGFloat(state.shiftSteps) / maxSteps * reach
-        // The track's ends are a little past ±24h, where the thumb stops.
+        // The track's ends are a little past ±12h, where the thumb stops.
         let span = Double(hours) * Astro.hour * Double(mid / reach)
         let toX = { (ms: Double) in mid + CGFloat((ms - nowMs) / span) * mid }
         let days = coord.map {
