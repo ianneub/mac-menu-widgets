@@ -38,7 +38,9 @@ run commands from global keyboard shortcuts, optionally only in certain apps
   time the panel opens, macOS asks whether MenuWidgets may use your calendars
   and your location.
 - **Weather** shows the current conditions and temperature where your Mac is
-  (or for a city you pick; click the place name in the panel to search). Its
+  (or for a city you pick; click the place name in the panel to search, and
+  add a state or country after a comma, as in "St. Augustine, FL"; "St.",
+  "Ste.", "Ft." and "Mt." are also searched spelled out). Its
   panel has the current feels-like, wind and humidity, and a multi-day
   forecast with the chance of rain per day (its wettest hour, midnight to
   midnight). Hover a day for its hourly rain, temperature and wind, plus that

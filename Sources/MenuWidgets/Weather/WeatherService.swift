@@ -306,7 +306,16 @@ final class WeatherService: ObservableObject {
 
   // MARK: geocoding (location picker)
 
+  /// With "St.", "Ft.", "Mt." or "Ste." in the query, also searches it spelled
+  /// out, since Open-Meteo matches names as written.
   func geocode(_ query: String) async -> [Weather.Place] {
+    guard let spelled = Weather.spelledOutQuery(query) else { return await places(query) }
+    async let typed = places(query)
+    async let long = places(spelled)
+    return Weather.mergePlaces([await typed, await long])
+  }
+
+  private nonisolated func places(_ query: String) async -> [Weather.Place] {
     guard let (data, status) = await get(Weather.geocodingURL(query)), status == 200 else { return [] }
     return Weather.parseGeocodingResults(data)
   }

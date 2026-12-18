@@ -480,6 +480,42 @@ private func slot(pop: Int? = nil, temp: Double? = nil, wind: Double? = nil, h: 
     #expect(W.parseGeocodingResults(Data("{}".utf8)).isEmpty)
   }
 
+  @Test func geocodingPopulation() {
+    let places = W.parseGeocodingResults(json(["results": [
+      ["name": "Saint Augustine", "latitude": 29.89, "longitude": -81.31, "population": 12975],
+    ]]))
+    #expect(places.first?.population == 12975)
+  }
+
+  @Test func spelledOutQuery() {
+    #expect(W.spelledOutQuery("St. Augustine, Florida") == "Saint Augustine, Florida")
+    #expect(W.spelledOutQuery("st augustine fl") == "Saint augustine fl")
+    #expect(W.spelledOutQuery("Ft Lauderdale") == "Fort Lauderdale")
+    #expect(W.spelledOutQuery("Mt. Pleasant") == "Mount Pleasant")
+    #expect(W.spelledOutQuery("Ste. Genevieve") == "Sainte Genevieve")
+    #expect(W.spelledOutQuery("Port St. Lucie") == "Port Saint Lucie")
+    #expect(W.spelledOutQuery("Fort St. John, BC") == "Fort Saint John, BC")
+    // Only whole words: "Stowe" and "Mtwara" aren't abbreviations.
+    #expect(W.spelledOutQuery("Stowe") == nil)
+    #expect(W.spelledOutQuery("Mtwara") == nil)
+    #expect(W.spelledOutQuery("Saint Augustine") == nil)
+  }
+
+  @Test func mergePlacesByPopulation() {
+    func p(_ name: String, _ lat: Double, _ pop: Int?) -> W.Place {
+      W.Place(name: name, description: "", latitude: lat, longitude: 0, population: pop)
+    }
+    // "St. Louis" finds Missouri by its short name, and "Saint Louis" finds
+    // Senegal: the bigger one leads either way.
+    let typed = [p("St Louis", 1, 279_695), p("St. Louis", 2, nil)]
+    let spelled = [p("Saint-Louis", 3, 254_171), p("Saint Louis", 4, 7_482), p("St Louis", 1, 279_695)]
+    #expect(W.mergePlaces([typed, spelled]).map(\.latitude) == [1, 3, 4, 2])
+    // Unknown populations keep their order, the typed query's first.
+    let unknown = [p("a", 5, nil), p("b", 6, nil)]
+    #expect(W.mergePlaces([unknown, [p("c", 7, nil)]]).map(\.latitude) == [5, 6, 7])
+    #expect(W.mergePlaces([typed, spelled], limit: 2).count == 2)
+  }
+
   @Test func unitPreference() {
     #expect(W.shouldUseImperial(unit: "F"))
     #expect(!W.shouldUseImperial(unit: "metric"))

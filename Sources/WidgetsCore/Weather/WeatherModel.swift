@@ -998,6 +998,41 @@ public enum Weather {
     public var description: String
     public var latitude: Double
     public var longitude: Double
+    /// Missing for many small places.
+    public var population: Int? = nil
+  }
+
+  /// Abbreviations Open-Meteo doesn't expand. Its places are mostly spelled
+  /// out ("Saint Augustine", "Fort Lauderdale"), so "St. Augustine" finds
+  /// only the towns actually named that way, in Ontario and England.
+  static let spelledOutWords = ["st": "Saint", "ste": "Sainte", "ft": "Fort", "mt": "Mount"]
+
+  /// The query with those abbreviations spelled out ("St. Augustine, FL" →
+  /// "Saint Augustine, FL"), or nil when it has none.
+  public static func spelledOutQuery(_ query: String) -> String? {
+    var changed = false
+    let words = query.split(separator: " ", omittingEmptySubsequences: false).map { word -> String in
+      let core = word.hasSuffix(".") ? word.dropLast() : word
+      guard let full = spelledOutWords[core.lowercased()] else { return String(word) }
+      changed = true
+      return full
+    }
+    return changed ? words.joined(separator: " ") : nil
+  }
+
+  /// One list from the typed query's places and the spelled-out query's,
+  /// the most populous first: "St. Louis" finds Missouri by its short name,
+  /// "Saint Louis" finds Senegal and France, and either way Missouri should
+  /// lead. Places without a population keep their order after those with
+  /// one; a place both queries found is listed once.
+  public static func mergePlaces(_ lists: [[Place]], limit: Int = 5) -> [Place] {
+    var seen = Set<String>()
+    let places = lists.joined().filter { seen.insert("\($0.latitude),\($0.longitude)").inserted }
+    let ranked = places.enumerated().sorted { a, b in
+      let pa = a.element.population ?? -1, pb = b.element.population ?? -1
+      return pa != pb ? pa > pb : a.offset < b.offset
+    }
+    return ranked.prefix(limit).map(\.element)
   }
 
   public static func geocodingURL(_ query: String) -> URL {
@@ -1016,7 +1051,8 @@ public enum Weather {
         let lat = number(r["latitude"]), let lon = number(r["longitude"])
       else { return nil }
       let region = [r["admin1"] as? String, r["country"] as? String].compactMap { $0 }.filter { !$0.isEmpty }
-      return Place(name: name, description: region.joined(separator: ", "), latitude: lat, longitude: lon)
+      return Place(name: name, description: region.joined(separator: ", "), latitude: lat, longitude: lon,
+        population: number(r["population"]).map { Int($0) })
     }
   }
 }
